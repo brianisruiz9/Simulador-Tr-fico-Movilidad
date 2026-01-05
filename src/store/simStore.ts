@@ -13,6 +13,10 @@ type SimStore = {
   speed: number; // 1,2,5
   spawnRate: number; // 0..1
   maxCars: number;
+  incidentTTL: number;
+  incidentRate: number;
+  setIncidentTTL: (v: number) => void;
+  setIncidentRate: (v: number) => void;
 
   grid: ReturnType<typeof createMap>["grid"];
   intersections: Intersection[];
@@ -70,12 +74,19 @@ export const useSimStore = create<SimStore>((set, get) => {
     setSpawnRate: (v) => set({ spawnRate: v }),
     setMaxCars: (v) => set({ maxCars: v }),
 
+    incidentRate: 0.06,   // aprox 6% por tick (ajusta)
+    incidentTTL: 35,      // 35 ticks (~8.75s si tick=250ms)
+    setIncidentRate: (v) => set({ incidentRate: v }),
+    setIncidentTTL: (v) => set({ incidentTTL: v }),
+
     tickOnce: () => {
       const cfg: EngineConfig = {
         width: get().width,
         height: get().height,
         spawnRate: get().spawnRate,
         maxCars: get().maxCars,
+        incidentRate: get().incidentRate,
+        incidentTTL: get().incidentTTL,
       };
 
       const next = stepEngine(

@@ -68,6 +68,26 @@ export default function CanvasMap() {
       }
     }
 
+    // bloqueos
+    for (const [k, v] of Object.entries(engine.blocks)) {
+      const [xs, ys] = k.split(",");
+      const x = Number(xs), y = Number(ys);
+      const cx = x * cellSize;
+      const cy = y * cellSize;
+
+      ctx.fillStyle = v.kind === "accident" ? "rgba(255,80,80,0.55)" : "rgba(255,200,0,0.55)";
+      ctx.fillRect(cx + 2, cy + 2, cellSize - 4, cellSize - 4);
+
+      // pequeña X
+      ctx.strokeStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath();
+      ctx.moveTo(cx + 4, cy + 4);
+      ctx.lineTo(cx + cellSize - 4, cy + cellSize - 4);
+      ctx.moveTo(cx + cellSize - 4, cy + 4);
+      ctx.lineTo(cx + 4, cy + cellSize - 4);
+      ctx.stroke();
+    }
+    
     // cars
     for (const car of engine.cars) {
       const x = car.x * cellSize;

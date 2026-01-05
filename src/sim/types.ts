@@ -28,11 +28,19 @@ export type Car = {
   distance: number; // celdas avanzadas
 };
 
+export type Block = {
+  x: number;
+  y: number;
+  ttl: number; // ticks restantes
+  kind: "accident" | "roadwork";
+};
+
 export type Metrics = {
-  t: number; // ticks
+  t: number;
   cars: number;
   moving: number;
   stopped: number;
-  avgSpeed: number; // celdas/tick (promedio)
+  avgSpeed: number;
   totalWait: number;
+  blocked: number;
 };

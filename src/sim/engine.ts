@@ -24,6 +24,8 @@ export type EngineConfig = {
   height: number;
   spawnRate: number; // prob por tick (0..1)
   maxCars: number;
+  incidentRate: number;     
+  incidentTTL: number;
 };
 
 export type EngineState = {
@@ -31,12 +33,14 @@ export type EngineState = {
   intersections: Intersection[];
   tick: number;
   metrics: Metrics;
+  blocks: { [key: string]: { ttl: number; kind: "accident" | "roadwork" } };
 };
 
 export function initialEngineState(intersections: Intersection[]): EngineState {
   return {
     cars: [],
     intersections,
+    blocks: {}, 
     tick: 0,
     metrics: {
       t: 0,
@@ -45,6 +49,7 @@ export function initialEngineState(intersections: Intersection[]): EngineState {
       stopped: 0,
       avgSpeed: 0,
       totalWait: 0,
+      blocked: 0,
     },
   };
 }
@@ -56,6 +61,12 @@ export function stepEngine(
   isIntersection: (x: number, y: number) => boolean,
   getIntersectionAt: (x: number, y: number) => Intersection | undefined
 ): EngineState {
+  // 0) Decrementar bloqueos
+  const blocks: EngineState["blocks"] = {};
+  for (const [k, v] of Object.entries(s.blocks)) {
+    const ttl = v.ttl - 1;
+    if (ttl > 0) blocks[k] = { ...v, ttl };
+  }
   // 1) Semáforos
   const intersections = s.intersections.map((i) => {
     const timeLeft = i.timeLeft - 1;
@@ -119,6 +130,8 @@ export function stepEngine(
     return [dir, "N", "S"];
   };
 
+  const isBlocked = (x: number, y: number) => !!blocks[`${x},${y}`];
+
   // 3) Decidir movimiento
   for (const c of cars) {
     let chosenDir: Dir = c.dir;
@@ -128,7 +141,7 @@ export function stepEngine(
     if (!inBounds(nx, ny) || !isRoadOrIntersection(nx, ny)) {
       const opts = turnOptions(c.dir).filter((d) => {
         const p = nextPos(c.x, c.y, d);
-        return inBounds(p.nx, p.ny) && isRoadOrIntersection(p.nx, p.ny);
+        return inBounds(p.nx, p.ny) && isRoadOrIntersection(p.nx, p.ny) ;
       });
       if (opts.length) chosenDir = randChoice(opts);
     }
@@ -142,7 +155,7 @@ export function stepEngine(
     }
 
     // si la celda no es vía, se detiene
-    if (!isRoadOrIntersection(p.nx, p.ny)) {
+    if (!isRoadOrIntersection(p.nx, p.ny) || isBlocked(p.nx, p.ny)) {
       moves.set(c.id, { nx: c.x, ny: c.y, ndir: chosenDir, can: false });
       continue;
     }
@@ -164,6 +177,18 @@ export function stepEngine(
       moves.set(c.id, { nx: c.x, ny: c.y, ndir: chosenDir, can: false });
       continue;
     }
+
+    if (Math.random() < cfg.incidentRate) {
+    // intentar hasta 20 veces encontrar una celda válida
+    for (let a = 0; a < 20; a++) {
+      const x = 2 + Math.floor(Math.random() * (cfg.width - 4));
+      const y = 2 + Math.floor(Math.random() * (cfg.height - 4));
+      if (isRoadOrIntersection(x, y) && !isBlocked(x, y) && !carOccupancy.has(`${x},${y}`)) {
+        blocks[`${x},${y}`] = { ttl: cfg.incidentTTL, kind: Math.random() < 0.6 ? "accident" : "roadwork" };
+        break;
+      }
+    }
+  }
 
     moves.set(c.id, { nx: p.nx, ny: p.ny, ndir: chosenDir, can: true });
   }
@@ -211,12 +236,14 @@ export function stepEngine(
   const stopped = newCars.length - moving;
   const totalWait = newCars.reduce((acc, c) => acc + c.waitTicks, 0);
   const avgSpeed = newCars.length ? moving / newCars.length : 0;
+  const blockedCount = Object.keys(blocks).length;
 
   const tick = s.tick + 1;
 
   return {
     cars: newCars,
     intersections,
+    blocks,
     tick,
     metrics: {
       t: tick,
@@ -225,6 +252,7 @@ export function stepEngine(
       stopped,
       avgSpeed,
       totalWait,
+      blocked: blockedCount,
     },
   };
 }

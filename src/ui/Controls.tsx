@@ -15,13 +15,24 @@ export default function Controls() {
   const maxCars = useSimStore((s) => s.maxCars);
   const setMaxCars = useSimStore((s) => s.setMaxCars);
 
+  const incidentRate = useSimStore((s) => s.incidentRate);
+  const setIncidentRate = useSimStore((s) => s.setIncidentRate);
+
+  const incidentTTL = useSimStore((s) => s.incidentTTL);
+  const setIncidentTTL = useSimStore((s) => s.setIncidentTTL);
+
   return (
     <div style={{ display: "grid", gap: 12 }}>
       <div className="controlsRow">
-        <button className={`btn ${running ? "" : "btnPrimary"}`} onClick={running ? pause : start}>
+        <button
+          className={`btn ${running ? "" : "btnPrimary"}`}
+          onClick={running ? pause : start}
+        >
           {running ? "Pause" : "Play"}
         </button>
-        <button className="btn" onClick={reset}>Reset</button>
+        <button className="btn" onClick={reset}>
+          Reset
+        </button>
 
         <div className="pillGroup">
           <span className="pillLabel">Speed</span>
@@ -64,6 +75,36 @@ export default function Controls() {
           step={10}
           value={maxCars}
           onChange={(e) => setMaxCars(Number(e.target.value))}
+        />
+      </div>
+
+      <div className="sliderWrap">
+        <div className="sliderTop">
+          <span>Incident rate</span>
+          <span>{incidentRate.toFixed(2)}</span>
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={0.1}
+          step={0.01}
+          value={incidentRate}
+          onChange={(e) => setIncidentRate(Number(e.target.value))}
+        />
+      </div>
+
+      <div className="sliderWrap">
+        <div className="sliderTop">
+          <span>Incident TTL</span>
+          <span>{incidentTTL}</span>
+        </div>
+        <input
+          type="range"
+          min={10}
+          max={100}
+          step={5}
+          value={incidentTTL}
+          onChange={(e) => setIncidentTTL(Number(e.target.value))}
         />
       </div>
     </div>
